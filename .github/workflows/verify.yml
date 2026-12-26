@@ -76,7 +76,7 @@ jobs:
       # longer runs on.
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.10"
+          python-version: "3.12"
       - uses: dtolnay/rust-toolchain@stable
       - run: npm ci
       # scripts/package-engine.sh and the test:engine script both use
@@ -212,7 +212,7 @@ jobs:
           cache-dependency-path: philon/package-lock.json
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.10"
+          python-version: "3.12"
 
       - working-directory: philon
         run: npm ci
