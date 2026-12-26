@@ -1,6 +1,8 @@
 # Optional production adapters. The engine remains importable without them for
 # deterministic protocol and renderer tests.
-pypdfium2>=4.30.0
-pypdf>=5.0.0
-Pillow>=10.0.0
-
+#
+# These parse untrusted documents, so each floor is a release with no advisory
+# open against it. Pillow 13 needs Python 3.11 or newer.
+pypdfium2>=5.16.0
+pypdf>=7.4.2
+Pillow>=13.0.0

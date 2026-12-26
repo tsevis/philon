@@ -3,6 +3,7 @@ import contextlib
 import importlib.util
 import json
 import os
+import secrets
 import sys
 import tempfile
 import unittest
@@ -16,7 +17,7 @@ engine = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = engine
 SPEC.loader.exec_module(engine)
 
-TOKEN = "0f8c1d2e3a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f"
+TOKEN = secrets.token_hex(32)
 BIND_TIMEOUT_SECONDS = 5.0
 EXCHANGE_TIMEOUT_SECONDS = 60.0
 
@@ -26,7 +27,8 @@ async def running_bridge(socket_path: Path, token: str = TOKEN):
     """Serve the real engine bridge on a private socket for one test."""
     server = asyncio.ensure_future(engine.serve(socket_path, token))
     deadline = asyncio.get_event_loop().time() + BIND_TIMEOUT_SECONDS
-    while not socket_path.exists():
+    # A socket, not merely a file: a stale one may already be sitting there.
+    while not socket_path.is_socket():
         if server.done() or asyncio.get_event_loop().time() > deadline:
             await server  # surfaces the bind failure instead of hanging
             raise TimeoutError("The engine bridge never bound its socket.")

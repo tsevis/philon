@@ -32,9 +32,9 @@
     {
       "type": "library",
       "name": "pypdfium2",
-      "version": "5.13.0",
+      "version": "5.16.0",
       "scope": "required",
-      "purl": "pkg:pypi/pypdfium2@5.13.0",
+      "purl": "pkg:pypi/pypdfium2@5.16.0",
       "licenses": [
         {
           "license": {
@@ -52,9 +52,9 @@
     {
       "type": "library",
       "name": "pypdf",
-      "version": "6.16.1",
+      "version": "7.4.2",
       "scope": "required",
-      "purl": "pkg:pypi/pypdf@6.16.1",
+      "purl": "pkg:pypi/pypdf@7.4.2",
       "licenses": [
         {
           "license": {
@@ -72,9 +72,9 @@
     {
       "type": "library",
       "name": "Pillow",
-      "version": "12.3.0",
+      "version": "13.0.0",
       "scope": "required",
-      "purl": "pkg:pypi/pillow@12.3.0",
+      "purl": "pkg:pypi/pillow@13.0.0",
       "licenses": [
         {
           "license": {
@@ -92,9 +92,9 @@
     {
       "type": "framework",
       "name": "tauri",
-      "version": "2.11.5",
+      "version": "2.13.1",
       "scope": "required",
-      "purl": "pkg:cargo/tauri@2.11.5",
+      "purl": "pkg:cargo/tauri@2.13.1",
       "licenses": [
         {
           "expression": "Apache-2.0 OR MIT"
@@ -170,9 +170,9 @@
     {
       "type": "library",
       "name": "@tauri-apps/api",
-      "version": "2.11.1",
+      "version": "2.13.0",
       "scope": "required",
-      "purl": "pkg:npm/%40tauri-apps/api@2.11.1",
+      "purl": "pkg:npm/%40tauri-apps/api@2.13.0",
       "licenses": [
         {
           "expression": "Apache-2.0 OR MIT"
@@ -188,9 +188,9 @@
     {
       "type": "library",
       "name": "@tauri-apps/plugin-dialog",
-      "version": "2.7.2",
+      "version": "2.9.0",
       "scope": "required",
-      "purl": "pkg:npm/%40tauri-apps/plugin-dialog@2.7.2",
+      "purl": "pkg:npm/%40tauri-apps/plugin-dialog@2.9.0",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -206,9 +206,9 @@
     {
       "type": "library",
       "name": "chrono",
-      "version": "0.4.45",
+      "version": "0.4.46",
       "scope": "required",
-      "purl": "pkg:cargo/chrono@0.4.45",
+      "purl": "pkg:cargo/chrono@0.4.46",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -224,9 +224,9 @@
     {
       "type": "library",
       "name": "rusqlite",
-      "version": "0.32.1",
+      "version": "0.41.1",
       "scope": "required",
-      "purl": "pkg:cargo/rusqlite@0.32.1",
+      "purl": "pkg:cargo/rusqlite@0.41.1",
       "description": "SQLite bindings built with the bundled feature.",
       "licenses": [
         {
@@ -245,9 +245,9 @@
     {
       "type": "library",
       "name": "libc",
-      "version": "0.2.189",
+      "version": "0.2.192",
       "scope": "required",
-      "purl": "pkg:cargo/libc@0.2.189",
+      "purl": "pkg:cargo/libc@0.2.192",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -263,9 +263,9 @@
     {
       "type": "library",
       "name": "libsqlite3-sys",
-      "version": "0.30.1",
+      "version": "0.39.1",
       "scope": "required",
-      "purl": "pkg:cargo/libsqlite3-sys@0.30.1",
+      "purl": "pkg:cargo/libsqlite3-sys@0.39.1",
       "description": "Compiles and links the vendored SQLite amalgamation.",
       "licenses": [
         {
@@ -284,9 +284,9 @@
     {
       "type": "library",
       "name": "serde",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "scope": "required",
-      "purl": "pkg:cargo/serde@1.0.229",
+      "purl": "pkg:cargo/serde@1.0.230",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -302,9 +302,9 @@
     {
       "type": "library",
       "name": "serde_json",
-      "version": "1.0.151",
+      "version": "1.0.157",
       "scope": "required",
-      "purl": "pkg:cargo/serde_json@1.0.151",
+      "purl": "pkg:cargo/serde_json@1.0.157",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -320,9 +320,9 @@
     {
       "type": "library",
       "name": "tauri-plugin-dialog",
-      "version": "2.7.2",
+      "version": "2.9.0",
       "scope": "required",
-      "purl": "pkg:cargo/tauri-plugin-dialog@2.7.2",
+      "purl": "pkg:cargo/tauri-plugin-dialog@2.9.0",
       "licenses": [
         {
           "expression": "Apache-2.0 OR MIT"
@@ -359,9 +359,9 @@
     {
       "type": "application",
       "name": "PyInstaller",
-      "version": "6.18.0",
+      "version": "6.22.3",
       "scope": "excluded",
-      "purl": "pkg:pypi/pyinstaller@6.18.0",
+      "purl": "pkg:pypi/pyinstaller@6.22.3",
       "licenses": [
         {
           "license": {
@@ -379,9 +379,9 @@
     {
       "type": "library",
       "name": "tauri-build",
-      "version": "2.6.3",
+      "version": "2.8.1",
       "scope": "excluded",
-      "purl": "pkg:cargo/tauri-build@2.6.3",
+      "purl": "pkg:cargo/tauri-build@2.8.1",
       "licenses": [
         {
           "expression": "Apache-2.0 OR MIT"
@@ -397,9 +397,9 @@
     {
       "type": "application",
       "name": "@tauri-apps/cli",
-      "version": "2.11.4",
+      "version": "2.13.1",
       "scope": "excluded",
-      "purl": "pkg:npm/%40tauri-apps/cli@2.11.4",
+      "purl": "pkg:npm/%40tauri-apps/cli@2.13.1",
       "licenses": [
         {
           "expression": "Apache-2.0 OR MIT"
@@ -435,9 +435,9 @@
     {
       "type": "application",
       "name": "vite",
-      "version": "8.3.4",
+      "version": "8.4.6",
       "scope": "excluded",
-      "purl": "pkg:npm/vite@8.3.4",
+      "purl": "pkg:npm/vite@8.4.6",
       "licenses": [
         {
           "license": {
@@ -455,9 +455,9 @@
     {
       "type": "library",
       "name": "@vitejs/plugin-react",
-      "version": "6.1.2",
+      "version": "6.4.0",
       "scope": "excluded",
-      "purl": "pkg:npm/%40vitejs/plugin-react@6.1.2",
+      "purl": "pkg:npm/%40vitejs/plugin-react@6.4.0",
       "licenses": [
         {
           "license": {
@@ -475,9 +475,9 @@
     {
       "type": "library",
       "name": "@types/react",
-      "version": "18.3.31",
+      "version": "18.3.33",
       "scope": "excluded",
-      "purl": "pkg:npm/%40types/react@18.3.31",
+      "purl": "pkg:npm/%40types/react@18.3.33",
       "licenses": [
         {
           "license": {
@@ -515,9 +515,9 @@
     {
       "type": "application",
       "name": "vitest",
-      "version": "5.0.5",
+      "version": "5.1.2",
       "scope": "excluded",
-      "purl": "pkg:npm/vitest@5.0.5",
+      "purl": "pkg:npm/vitest@5.1.2",
       "licenses": [
         {
           "license": {
@@ -555,9 +555,9 @@
     {
       "type": "library",
       "name": "@testing-library/react",
-      "version": "16.3.2",
+      "version": "16.3.3",
       "scope": "excluded",
-      "purl": "pkg:npm/%40testing-library/react@16.3.2",
+      "purl": "pkg:npm/%40testing-library/react@16.3.3",
       "licenses": [
         {
           "license": {
@@ -575,9 +575,9 @@
     {
       "type": "library",
       "name": "@testing-library/dom",
-      "version": "10.4.1",
+      "version": "10.4.2",
       "scope": "excluded",
-      "purl": "pkg:npm/%40testing-library/dom@10.4.1",
+      "purl": "pkg:npm/%40testing-library/dom@10.4.2",
       "licenses": [
         {
           "license": {
