@@ -379,6 +379,24 @@ against an older shape is never reached rather than being read and rejected. An
 entry that cannot be read back is recomputed from the source: reuse is an
 optimisation, and a broken optimisation must not be able to refuse a document.
 
+**0.2.7** — Text from a page can no longer become live markup in an HTML or Markdown export
+or a formula in a CSV one, and a page that declares an enormous size is drawn
+within bounds instead of taking the memory it asks for. Pillow, pypdf and
+pypdfium2, which read the documents, are updated past their published
+advisories.
+
+An edit to a recovered table or formula reaches the exported files; it used to
+be recorded and left out of them. Failed text recognition is not remembered as
+the answer, a copy of a file keeps its own name, and one malformed page or link
+no longer costs the rest of the document. Conversion is faster, mostly because
+previews are no longer compressed at the slowest setting.
+
+A document that cannot be converted fails alone instead of stopping the batch,
+and a resumed batch keeps its earlier results. Reviewing a block while a
+conversion runs no longer freezes the window. The source preview follows the
+page on screen when only some pages were converted, and a model download shows
+its progress.
+
 **0.2.6** — The model fetcher's redirect check was never in force. It followed
 redirects by hand and re-checked each hop against the allow-list, and
 `urllib.request.urlopen` had already followed them itself and returned the final
