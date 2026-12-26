@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { bridge, callsTo, emit, modelPack, resetBridge, respondWith } from "./test/tauri-mock";
 import App from "./App";
@@ -222,6 +222,57 @@ describe("batch safety", () => {
 
     await waitFor(() => expect(callsTo("preflight_conversion").length).toBe(1));
     expect((callsTo("preflight_conversion")[0]?.config as { inputPaths: string[] }).inputPaths).toEqual(["/docs/paper.pdf"]);
+  });
+});
+
+describe("source page navigation", () => {
+  // Pages 5 to 7 of a longer document, the middle one with nothing extracted.
+  const page = (number: number) => ({ id: `page-${number}`, number, width: 600, height: 800, method: "pdfium-native", confidence: 1, block_ids: [] });
+  const block = (number: number) => ({ id: `block-${number}`, page: `page-${number}`, type: "paragraph", text: `text of ${number}`, source: { method: "pdfium-native", confidence: 1, language: "en" }, evidence: {} });
+  const selection = {
+    ...conversionResult(),
+    results: [{
+      id: "d", source_path: DOCUMENT_PATH, status: "completed", warnings: [], cache_hit: false, created_at: "2026-01-01T00:00:00Z",
+      outputs: { ir: "/x/ir.json", markdown: "", html: "", chunks: "", evidence: "", assets: ["/x/page-0005.png", "/x/page-0006.png", "/x/page-0007.png"] },
+      pages: [page(5), page(6), page(7)], blocks: [block(5), block(7)],
+    }],
+  };
+
+  it("walks a partial conversion page by page, through one with nothing extracted", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+    Element.prototype.scrollTo = () => {};
+    respondWith({ run_conversion: selection });
+    await renderWorkspace();
+    await chooseDocument();
+    fireEvent.click(convertButton());
+    const shown = () => screen.getByAltText(/^Source page/).getAttribute("src");
+    await waitFor(() => expect(shown()).toBe("asset:///x/page-0005.png"));
+    fireEvent.click(screen.getByRole("button", { name: "Inspect paragraph from page-5" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => expect(shown()).toBe("asset:///x/page-0006.png"));
+    // The block chosen before the blank page still leads back to its own page.
+    fireEvent.click(screen.getByRole("button", { name: "Inspect paragraph from page-5" }));
+    await waitFor(() => expect(shown()).toBe("asset:///x/page-0005.png"));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => expect(shown()).toBe("asset:///x/page-0006.png"));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => expect(shown()).toBe("asset:///x/page-0007.png"));
+    expect(isDisabled(screen.getByRole("button", { name: "Next page" }))).toBe(true);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("batch queue", () => {
+  it("acts on the item asked about when the same file was already converted", async () => {
+    const item = { batch_id: "batch-1", source_path: "/docs/again.pdf", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" };
+    respondWith({
+      latest_batch: "batch-1", set_batch_item_state: null,
+      list_batch_items: [{ ...item, id: "item-done", status: "completed" }, { ...item, id: "item-new", status: "queued" }],
+    });
+    await renderWorkspace();
+    fireEvent.click(screen.getByRole("tab", { name: /Batch/i }));
+    fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
+    await waitFor(() => expect(callsTo("set_batch_item_state")).toEqual([{ itemId: "item-new", state: "paused" }]));
   });
 });
 

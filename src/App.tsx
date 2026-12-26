@@ -162,20 +162,25 @@ function EvidencePanel({ document, selectedBlockId, onSelectBlock, onReview, onR
   );
 }
 
-function SourcePanel({ path, document, selectedBlockId, onSelectPage }: { path: string | null; document: DocumentResult | null; selectedBlockId: string | null; onSelectPage: (pageNumber: number) => void }) {
+function SourcePanel({ path, document, selectedBlockId, blankPageId, onSelectPage }: { path: string | null; document: DocumentResult | null; selectedBlockId: string | null; blankPageId: string | null; onSelectPage: (pageId: string) => void }) {
   const previewFrameRef = useRef<HTMLDivElement | null>(null);
   const [previewSize, setPreviewSize] = useState<{ width: number; height: number } | null>(null);
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null);
   const [zoom, setZoom] = useState<"fit" | 0.75 | 1 | 1.25 | 1.5>("fit");
   const selectedBlock = document?.blocks.find((block) => block.id === selectedBlockId) || document?.blocks[0];
-  const selectedPage = document?.pages.find((page) => page.id === selectedBlock?.page) || document?.pages[0];
-  const selectedPageBlocks = document && selectedBlock ? document.blocks.filter((block) => block.page === selectedBlock.page) : document?.blocks;
+  const pages = document?.pages || [];
+  // Counted by position, because a conversion of pages 5-8 has four pages and
+  // four previews, and none of them sits at its own page number.
+  const pageIndex = Math.max(0, pages.findIndex((page) => page.id === (blankPageId || selectedBlock?.page)));
+  const selectedPage = pages[pageIndex];
+  const showPage = (index: number) => { if (pages[index]) onSelectPage(pages[index].id); };
+  const selectedPageBlocks = document && selectedPage ? document.blocks.filter((block) => block.page === selectedPage.id) : document?.blocks;
   const previewText = selectedPageBlocks?.map((block) => block.text).join("\n\n") || "No source loaded.";
-  const previewPath = document?.outputs.assets?.[(selectedPage?.number || 1) - 1];
+  const previewPath = document?.outputs.assets?.[pageIndex];
   const regionLabel = selectedBlock?.bbox
     ? `Measured p${selectedBlock.page.replace("page-", "")} · ${selectedBlock.bbox.coordinate_space.replaceAll("-", " ")}`
     : "No measured source region";
-  const overlay = selectedBlock?.bbox && selectedPage ? (() => {
+  const overlay = selectedBlock?.bbox && selectedPage?.id === selectedBlock.page ? (() => {
     const box = selectedBlock.bbox;
     const normalized = box.coordinate_space === "normalized-image";
     const width = normalized ? 1 : selectedPage.width;
@@ -206,7 +211,10 @@ function SourcePanel({ path, document, selectedBlockId, onSelectPage }: { path: 
       frame.scrollTo({ left: Math.max(0, frame.scrollWidth * left - frame.clientWidth / 2), top: Math.max(0, frame.scrollHeight * top - frame.clientHeight / 2), behavior: "smooth" });
     }, 0);
     return () => window.clearTimeout(timeout);
-  }, [selectedBlock?.id, overlay]);
+    // By value: `overlay` is a new object on every render, and depending on it
+    // pulled the page back to the block each time anything at all changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedBlock?.id, overlay?.left, overlay?.top, zoom, previewPath]);
   useEffect(() => { setZoom("fit"); }, [selectedPage?.id]);
   const canvasSize = zoom === "fit" ? previewSize : naturalSize ? { width: Math.round(naturalSize.width * zoom), height: Math.round(naturalSize.height * zoom) } : previewSize;
   const zoomLabel = zoom === "fit" ? "Fit" : `${Math.round(zoom * 100)}%`;
@@ -221,7 +229,7 @@ function SourcePanel({ path, document, selectedBlockId, onSelectPage }: { path: 
       <footer className="source-footer">
         <span><CloudSlash size={15} /> Local-only session</span>
         {previewPath && <div className="source-zoom-controls" aria-label="Source preview zoom"><button type="button" onClick={() => setZoom("fit")} className={zoom === "fit" ? "is-active" : ""}>Fit</button><button type="button" onClick={() => setZoom(zoom === "fit" ? 0.75 : Math.max(0.75, zoom - 0.25) as 0.75 | 1 | 1.25 | 1.5)} aria-label="Zoom out">−</button><span aria-live="polite">{zoomLabel}</span><button type="button" onClick={() => setZoom(zoom === "fit" ? 1 : Math.min(1.5, zoom + 0.25) as 0.75 | 1 | 1.25 | 1.5)} aria-label="Zoom in">+</button><button type="button" onClick={() => setZoom(1)} className={zoom === 1 ? "is-active" : ""}>100%</button></div>}
-        {document && document.pages.length > 1 ? <div className="source-page-controls" aria-label="Source page navigation"><button type="button" onClick={() => onSelectPage(Math.max(1, (selectedPage?.number || 1) - 1))} disabled={(selectedPage?.number || 1) <= 1} aria-label="Previous page"><CaretLeft size={14} /></button><span>Page {selectedPage?.number || 1} of {document.pages.length}</span><button type="button" onClick={() => onSelectPage(Math.min(document.pages.length, (selectedPage?.number || 1) + 1))} disabled={(selectedPage?.number || 1) >= document.pages.length} aria-label="Next page"><CaretRight size={14} /></button></div> : <span>{path ? "Original never altered" : "PDF and image files only"}</span>}
+        {document && document.pages.length > 1 ? <div className="source-page-controls" aria-label="Source page navigation"><button type="button" onClick={() => showPage(pageIndex - 1)} disabled={pageIndex <= 0} aria-label="Previous page"><CaretLeft size={14} /></button><span>Page {pageIndex + 1} of {pages.length}{selectedPage && selectedPage.number !== pageIndex + 1 ? ` (source page ${selectedPage.number})` : ""}</span><button type="button" onClick={() => showPage(pageIndex + 1)} disabled={pageIndex >= pages.length - 1} aria-label="Next page"><CaretRight size={14} /></button></div> : <span>{path ? "Original never altered" : "PDF and image files only"}</span>}
       </footer>
     </section>
   );
@@ -301,6 +309,9 @@ function App() {
   const [models, setModels] = useState<ModelPack[]>([]);
   const [libraryCleanPending, setLibraryCleanPending] = useState(false);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  // A page with nothing extracted has no block to select, so it is remembered
+  // by itself; otherwise the selection fell back to the first page.
+  const [blankPageId, setBlankPageId] = useState<string | null>(null);
   const [editingBlock, setEditingBlock] = useState<BlockResult | null>(null);
   // Every launch, not once per version. The screen carries what Philon is,
   // what it refuses to do, and the sources behind it, and the owner asked for
@@ -309,6 +320,13 @@ function App() {
   const activeTaskId = useRef<string | null>(null);
 
   const activeDocument = result?.results[0] || null;
+  useEffect(() => setBlankPageId(null), [activeDocument?.id]);
+  const selectBlock = (blockId: string) => { setBlankPageId(null); setSelectedBlockId(blockId); };
+  const selectPage = (pageId: string) => {
+    const block = activeDocument?.blocks.find((item) => item.page === pageId);
+    if (block) selectBlock(block.id);
+    else setBlankPageId(pageId);
+  };
   const batchSummary = useMemo(() => ({
     total: batchItems.length,
     completed: batchItems.filter((item) => ["completed", "completed_with_warnings"].includes(item.status)).length,
@@ -513,19 +531,22 @@ function App() {
     } finally { setRunning(false); finishTask(jobId); }
   };
 
-  const setQueueItemState = async (path: string, state: "queued" | "paused" | "cancelled") => {
-    const item = batchItems.find((candidate) => candidate.source_path === path);
-    if (!item || !batchId) return;
+  // By item, not by path: a finished document added again is a second item with
+  // the same path, and a lookup by path only ever reached the finished one.
+  const setQueueItemState = async (itemId: string, state: "queued" | "paused" | "cancelled") => {
+    if (!batchId) return;
     try {
-      await invoke("set_batch_item_state", { itemId: item.id, state });
+      await invoke("set_batch_item_state", { itemId, state });
       await loadBatch(batchId);
     } catch (caught) { setError(caught instanceof Error ? caught.message : String(caught)); }
   };
 
   const clearQueuedBatch = async () => {
-    await Promise.all(batchItems.filter((item) => ["queued", "paused"].includes(item.status)).map((item) => invoke("set_batch_item_state", { itemId: item.id, state: "cancelled" })));
+    try {
+      await Promise.all(batchItems.filter((item) => ["queued", "paused"].includes(item.status)).map((item) => invoke("set_batch_item_state", { itemId: item.id, state: "cancelled" })));
+      setBatchPreflight([]);
+    } catch (caught) { setError(caught instanceof Error ? caught.message : String(caught)); }
     if (batchId) await loadBatch(batchId);
-    setBatchPreflight([]);
   };
 
   const openHistoricalJob = async (item: HistoryItem) => {
@@ -673,14 +694,14 @@ function App() {
         {taskProgress && <TaskProgressBar progress={taskProgress} />}
         {view === "workspace" && (tab === "single" ? (
           <section className="single-workspace" id="single-job-panel" role="tabpanel" aria-labelledby="single-job-tab" aria-label="Single Job">
-            <div className="conversion-grid"><SourcePanel path={singlePath} document={activeDocument} selectedBlockId={selectedBlockId} onSelectPage={(pageNumber) => setSelectedBlockId(activeDocument?.blocks.find((block) => block.page === `page-${pageNumber}`)?.id || null)} /><OutputPanel document={activeDocument} selectedBlockId={selectedBlockId} onSelectBlock={setSelectedBlockId} /><EvidencePanel document={activeDocument} selectedBlockId={selectedBlockId} onSelectBlock={setSelectedBlockId} onReview={(blockId, action) => void reviewBlock(blockId, action)} onRestoreCandidate={(blockId, candidateIndex) => void reviewBlock(blockId, "restore_candidate", candidateIndex)} onRepair={(blockId, repairMode) => void requestRepair(blockId, repairMode)} /></div>
+            <div className="conversion-grid"><SourcePanel path={singlePath} document={activeDocument} selectedBlockId={selectedBlockId} blankPageId={blankPageId} onSelectPage={selectPage} /><OutputPanel document={activeDocument} selectedBlockId={selectedBlockId} onSelectBlock={selectBlock} /><EvidencePanel document={activeDocument} selectedBlockId={selectedBlockId} onSelectBlock={selectBlock} onReview={(blockId, action) => void reviewBlock(blockId, action)} onRestoreCandidate={(blockId, candidateIndex) => void reviewBlock(blockId, "restore_candidate", candidateIndex)} onRepair={(blockId, repairMode) => void requestRepair(blockId, repairMode)} /></div>
           </section>
         ) : (
           <section className="batch-workspace" aria-label="Batch">
             <div className="batch-toolbar"><span>{batchSummary.total ? `${batchSummary.completed} complete · ${batchSummary.waiting} waiting` : "No documents queued"}</span><button className="secondary-button" onClick={() => void addBatch()} type="button"><FolderOpen size={17} /> Add documents</button></div>
             <div className="batch-layout">
-              <section className="queue-panel"><header><div><span className="eyebrow"><ListChecks size={14} weight="fill" /> Queue</span><h3>{batchSummary.total ? `${batchSummary.completed} of ${batchSummary.total} complete` : "No documents queued"}</h3></div><button className="text-button" type="button" onClick={() => void clearQueuedBatch()} disabled={!batchPaths.length}>Clear pending</button></header>{batchItems.length ? <div className="queue-list">{batchItems.map((queueItem) => { const path = queueItem.source_path; const inspected = batchPreflight.find((item) => item.source_path === path); const state = queueItem.status.replaceAll("_", " "); return <article key={queueItem.id}><FilePdf size={20} weight="duotone" /><div><strong>{basename(path)}</strong><span>{inspected?.status === "blocked" ? inspected.error : inspected?.preflight ? `${inspected.preflight.kind.toUpperCase()} · ${inspected.preflight.declared_page_count ?? "?"} page(s) · ${bytesLabel(inspected.preflight.bytes)} · ${state}` : state}{queueItem.status === "running" ? " — finishing this document before pausing or cancelling" : ""}</span></div><div className="queue-controls">{queueItem.status === "queued" && <button type="button" onClick={() => void setQueueItemState(path, "paused")}>Pause</button>}{queueItem.status === "running" && <button type="button" onClick={() => void setQueueItemState(path, "paused")}>Pause after</button>}{["paused", "cancelled", "failed"].includes(queueItem.status) && <button type="button" onClick={() => void setQueueItemState(path, "queued")}>Retry</button>}{!["completed", "completed_with_warnings"].includes(queueItem.status) && <button type="button" onClick={() => void setQueueItemState(path, "cancelled")} aria-label={`Remove ${basename(path)}`}><X size={16} /></button>}</div></article>; })}</div> : <button className="queue-empty" type="button" onClick={() => void addBatch()}><FileArrowUp size={28} /><span>Add PDFs or images to start a batch.</span></button>}</section>
-              <section className="batch-report"><header><span className="eyebrow"><ClipboardText size={14} weight="fill" /> Latest batch</span><h3>{result ? `${result.results.length} completed, ${result.failures.length} failed` : "Awaiting a batch"}</h3></header>{result ? <><div className="batch-metrics"><div><strong>{result.results.reduce((sum, item) => sum + item.pages.length, 0)}</strong><span>Pages processed</span></div><div><strong>{result.results.reduce((sum, item) => sum + item.warnings.length, 0)}</strong><span>Warnings retained</span></div><div><strong>{result.results.filter((item) => item.cache_hit).length}</strong><span>Cache hits</span></div></div><div className="batch-export-row"><button className="secondary-button" type="button" onClick={() => void exportDocuments(result.results)} disabled={!result.results.length}><DownloadSimple size={16} /> Export completed conversions…</button></div><div className="export-list">{result.results.map((item) => <a href={`file://${item.outputs.evidence}`} key={item.id}><DownloadSimple size={16} /> {basename(item.source_path)} evidence report</a>)}</div></> : <div className="report-empty"><ShieldCheck size={28} weight="thin" /> Results will show source counts, cache use, and review warnings here.</div>}</section>
+              <section className="queue-panel"><header><div><span className="eyebrow"><ListChecks size={14} weight="fill" /> Queue</span><h3>{batchSummary.total ? `${batchSummary.completed} of ${batchSummary.total} complete` : "No documents queued"}</h3></div><button className="text-button" type="button" onClick={() => void clearQueuedBatch()} disabled={!batchPaths.length}>Clear pending</button></header>{batchItems.length ? <div className="queue-list">{batchItems.map((queueItem) => { const path = queueItem.source_path; const inspected = batchPreflight.find((item) => item.source_path === path); const state = queueItem.status.replaceAll("_", " "); return <article key={queueItem.id}><FilePdf size={20} weight="duotone" /><div><strong>{basename(path)}</strong><span>{inspected?.status === "blocked" ? inspected.error : inspected?.preflight ? `${inspected.preflight.kind.toUpperCase()} · ${inspected.preflight.declared_page_count ?? "?"} page(s) · ${bytesLabel(inspected.preflight.bytes)} · ${state}` : state}{queueItem.status === "running" ? " — finishing this document before pausing or cancelling" : ""}</span></div><div className="queue-controls">{queueItem.status === "queued" && <button type="button" onClick={() => void setQueueItemState(queueItem.id, "paused")}>Pause</button>}{queueItem.status === "running" && <button type="button" onClick={() => void setQueueItemState(queueItem.id, "paused")}>Pause after</button>}{["paused", "cancelled", "failed"].includes(queueItem.status) && <button type="button" onClick={() => void setQueueItemState(queueItem.id, "queued")}>Retry</button>}{!["completed", "completed_with_warnings"].includes(queueItem.status) && <button type="button" onClick={() => void setQueueItemState(queueItem.id, "cancelled")} aria-label={`Remove ${basename(path)}`}><X size={16} /></button>}</div></article>; })}</div> : <button className="queue-empty" type="button" onClick={() => void addBatch()}><FileArrowUp size={28} /><span>Add PDFs or images to start a batch.</span></button>}</section>
+              <section className="batch-report"><header><span className="eyebrow"><ClipboardText size={14} weight="fill" /> Latest batch</span><h3>{result ? `${result.results.length} completed, ${result.failures.length} failed` : "Awaiting a batch"}</h3></header>{result ? <><div className="batch-metrics"><div><strong>{result.results.reduce((sum, item) => sum + item.pages.length, 0)}</strong><span>Pages processed</span></div><div><strong>{result.results.reduce((sum, item) => sum + item.warnings.length, 0)}</strong><span>Warnings retained</span></div><div><strong>{result.results.filter((item) => item.cache_hit).length}</strong><span>Cache hits</span></div></div><div className="batch-export-row"><button className="secondary-button" type="button" onClick={() => void exportDocuments(result.results)} disabled={!result.results.length}><DownloadSimple size={16} /> Export completed conversions…</button></div><div className="export-list">{result.results.map((item) => <a href={convertFileSrc(item.outputs.evidence)} key={item.id} target="_blank" rel="noreferrer"><DownloadSimple size={16} /> {basename(item.source_path)} evidence report</a>)}</div></> : <div className="report-empty"><ShieldCheck size={28} weight="thin" /> Results will show source counts, cache use, and review warnings here.</div>}</section>
             </div>
           </section>
       ))}

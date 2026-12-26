@@ -105,7 +105,6 @@ export type BatchItem = {
   source_path: string;
   status: "queued" | "running" | "paused" | "cancelled" | "completed" | "completed_with_warnings" | "failed";
   error?: string | null;
-  result?: DocumentResult | null;
   created_at: string;
   updated_at: string;
 };
