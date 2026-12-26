@@ -4,7 +4,7 @@ src-tauri/target/
 src-tauri/gen/
 .philon/
 bench/results/
-.venv/
+.venv
 *.pyc
 __pycache__/
 engine/build/
